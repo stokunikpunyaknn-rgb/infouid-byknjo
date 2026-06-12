@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>KING KENJO - CHEK UID</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Poppins', 'Noto Sans JP', sans-serif; background: #000; color: #fff; overflow-x: hidden; }
+
+        .anime-bg { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; overflow: hidden; }
+        .anime-character { position: absolute; bottom: 0; left: 0; width: 300px; opacity: 0.12; animation: floatChar 8s ease-in-out infinite; }
+        .anime-character-right { position: absolute; bottom: 0; right: 0; width: 280px; opacity: 0.1; animation: floatCharRight 7s ease-in-out infinite; transform: scaleX(-1); }
+        @keyframes floatChar { 0%,100% { transform: translateY(0px); } 50% { transform: translateY(-15px); } }
+        @keyframes floatCharRight { 0%,100% { transform: scaleX(-1) translateY(0px); } 50% { transform: scaleX(-1) translateY(-12px); } }
+        .sakura { position: absolute; top: -20px; color: #ffb7c5; font-size: 18px; opacity: 0.5; pointer-events: none; animation: fall linear forwards; }
+        @keyframes fall { 0% { transform: translateY(-20px) rotate(0deg); opacity: 0.5; } 100% { transform: translateY(100vh) rotate(360deg); opacity: 0; } }
+        .anime-bg::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 20% 30%, rgba(57,255,20,0.08) 0%, rgba(0,0,0,0.95) 80%); z-index: 2; }
+
+        .loading-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); backdrop-filter: blur(5px); display: flex; justify-content: center; align-items: center; z-index: 9999; transition: opacity 0.8s ease; }
+        .loading-content { text-align: center; background: rgba(0,0,0,0.6); padding: 30px; border-radius: 30px; backdrop-filter: blur(10px); }
+        .loading-logo { width: 120px; height: 120px; background: linear-gradient(135deg, #39ff14, #ffff00); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; animation: pulse 1.5s ease-in-out infinite; }
+        .loading-logo span { font-size: 50px; font-weight: 800; color: #000; }
+        @keyframes pulse { 0%,100% { transform: scale(1); box-shadow: 0 0 20px #39ff14; } 50% { transform: scale(1.08); box-shadow: 0 0 50px #39ff14; } }
+        .loading-title { font-size: 34px; font-weight: 800; background: linear-gradient(135deg, #39ff14, #ffff00); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        .loading-title-jp { font-size: 11px; color: #39ff14; margin: 5px 0 20px; }
+        .progress-container { width: 260px; margin: 20px auto 0; background: #1a1a1a; border-radius: 10px; border: 1px solid #39ff14; }
+        .progress-bar { width: 0%; height: 4px; background: linear-gradient(90deg, #39ff14, #ffff00); transition: width 0.2s; }
+        .loading-status { margin-top: 15px; color: #39ff14; font-size: 11px; font-family: monospace; }
+        .loading-percent { margin-top: 8px; color: #666; font-size: 10px; }
+
+        .auth-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px); display: flex; justify-content: center; align-items: center; z-index: 100; }
+        .auth-box { border: 2px solid #39ff14; padding: 35px; width: 90%; max-width: 340px; text-align: center; background: rgba(17,17,17,0.9); border-radius: 15px; }
+        .auth-box h2 { color: #39ff14; font-size: 26px; margin-bottom: 5px; }
+        .auth-box .jp-text { font-size: 11px; color: #ffff00; margin-bottom: 20px; }
+        .auth-box input { width: 100%; padding: 12px; margin: 10px 0; background: #222; border: 1px solid #39ff14; color: #fff; border-radius: 8px; }
+        .auth-box button { background: #39ff14; border: none; padding: 12px; font-weight: 700; width: 100%; color: #000; border-radius: 8px; font-size: 16px; cursor: pointer; transition: 0.3s; }
+        .auth-box button:hover { transform: scale(0.98); }
+        .switch-auth { margin-top: 15px; color: #888; font-size: 12px; }
+        .switch-auth a { color: #39ff14; cursor: pointer; }
+        .error-msg { color: #ff4444; font-size: 11px; display: none; margin-top: 5px; }
+        .success-msg { color: #39ff14; font-size: 11px; display: none; margin-top: 5px; }
+
+        .dashboard { position: relative; z-index: 10; min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 20px; }
+        .check-card { border: 2px solid #39ff14; padding: 25px; width: 100%; max-width: 500px; text-align: center; background: rgba(10,10,10,0.7); backdrop-filter: blur(10px); border-radius: 20px; }
+        .main-title { color: #39ff14; font-size: 26px; font-weight: 800; letter-spacing: 2px; }
+        .main-title-jp { font-size: 10px; color: #ffff00; margin-bottom: 15px; }
+        .user-info { color: #39ff14; font-size: 12px; margin: 10px 0; padding: 6px; background: rgba(26,26,26,0.6); border-radius: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+        .coin-badge { background: #ffaa00; color: #000; padding: 4px 12px; border-radius: 20px; font-weight: bold; font-size: 12px; }
+        .kode-badge { background: #1a1a1a; border: 1px solid #39ff14; color: #39ff14; padding: 4px 12px; border-radius: 20px; font-size: 10px; font-family: monospace; cursor: pointer; }
+        .kode-badge:hover { background: #39ff14; color: #000; }
+        input { width: 100%; padding: 14px; margin: 15px 0; background: #1a1a1a; border: 1px solid #39ff14; color: #fff; border-radius: 10px; font-size: 14px; }
+        .btn-cek { background: linear-gradient(135deg, #39ff14, #2ecc11); border: none; padding: 14px; font-weight: 800; width: 100%; color: #000; border-radius: 10px; font-size: 16px; cursor: pointer; transition: 0.3s; }
+        .btn-cek:hover { transform: scale(0.98); box-shadow: 0 0 15px #39ff14; }
+
+        .feature-line { display: flex; justify-content: center; gap: 10px; margin: 20px 0 15px; flex-wrap: wrap; }
+        .feature-btn { background: transparent; border: 1px solid #39ff14; color: #39ff14; padding: 6px 12px; font-size: 11px; cursor: pointer; border-radius: 20px; transition: 0.3s; font-weight: 600; }
+        .feature-btn:hover { background: #39ff14; color: #000; }
+        .feature-btn.owner { border-color: #ff4444; color: #ff4444; }
+        .feature-btn.owner:hover { background: #ff4444; color: #fff; }
+        .feature-btn.like { border-color: #ff69b4; color: #ff69b4; }
+        .feature-btn.like:hover { background: #ff69b4; color: #000; }
+        .feature-btn.admin { border-color: #ffaa00; color: #ffaa00; }
+        .feature-btn.admin:hover { background: #ffaa00; color: #000; }
+        hr { border-color: #39ff14; margin: 10px 0; opacity: 0.3; }
+
+        #banner-img { max-width: 100%; border: 2px solid #39ff14; margin-top: 15px; display: none; border-radius: 12px; }
+        .info-text { margin-top: 15px; color: #666; font-size: 10px; }
+
+        .detail-account { background: rgba(0,0,0,0.6); border-radius: 15px; padding: 15px; margin-top: 15px; border: 1px solid #39ff1444; display: none; text-align: left; }
+        .detail-grid { display: flex; flex-direction: column; gap: 8px; }
+        .detail-item { display: flex; justify-content: space-between; font-size: 12px; border-bottom: 0.5px dashed #39ff1433; padding: 6px 0; }
+        .detail-label { color: #39ff14; font-weight: 600; }
+        .detail-value { color: #f0f0f0; text-align: right; word-break: break-word; max-width: 60%; }
+        .rank-br { color: #ffcc44; }
+        .rank-cs { color: #ff884d; }
+        .guild { color: #5bc0ff; }
+        .pet { color: #ff99cc; }
+
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 1000; justify-content: center; align-items: center; }
+        .modal-content { background: #111; border: 2px solid #39ff14; padding: 25px; text-align: center; border-radius: 20px; width: 90%; max-width: 400px; max-height: 80vh; overflow-y: auto; }
+        .modal-content h3 { color: #39ff14; margin-bottom: 15px; }
+        .modal-content input { margin: 8px 0; width: 100%; padding: 10px; background: #1a1a1a; border: 1px solid #39ff14; color: #fff; border-radius: 8px; }
+        .modal-btn { background: #39ff14; border: none; padding: 10px; font-weight: bold; width: 100%; color: #000; border-radius: 8px; margin-top: 10px; cursor: pointer; }
+        .modal-btn.danger { background: #ff4444; color: #fff; }
+        .modal-btn.warning { background: #ffaa00; color: #000; }
+        .modal-btn.disabled { background: #555; cursor: not-allowed; opacity: 0.6; }
+        .pending-item { background: #1a1a1a; padding: 10px; margin: 8px 0; border-radius: 8px; border-left: 3px solid #ffaa00; font-size: 11px; text-align: left; }
+        .history-list { max-height: 250px; overflow-y: auto; margin: 15px 0; }
+        .history-item { background: #1a1a1a; padding: 8px; margin: 8px 0; border-radius: 8px; border-left: 3px solid #39ff14; font-size: 11px; text-align: left; }
+        .sosmed-buttons { display: flex; gap: 15px; justify-content: center; margin: 20px 0; }
+        .sosmed-link { padding: 8px 18px; border-radius: 30px; text-decoration: none; font-weight: bold; transition: 0.3s; }
+        .sosmed-link.tiktok { border: 1px solid #00f2ea; color: #00f2ea; }
+        .sosmed-link.whatsapp { border: 1px solid #25D366; color: #25D366; }
+        .qris-img { max-width: 100%; border-radius: 10px; margin: 15px 0; border: 1px solid #39ff14; }
+        .coin-select { display: flex; gap: 10px; justify-content: center; margin: 15px 0; flex-wrap: wrap; }
+        .coin-option { background: #1a1a1a; border: 1px solid #39ff14; color: #39ff14; padding: 8px 16px; border-radius: 30px; cursor: pointer; transition: 0.3s; }
+        .coin-option:hover, .coin-option.selected { background: #39ff14; color: #000; }
+        .loading-detail { text-align: center; color: #39ff14; margin-top: 15px; font-size: 12px; }
+        .like-result { background: #0a0a0a; border-radius: 10px; padding: 10px; margin-top: 15px; text-align: left; }
+        .like-success { color: #39ff14; }
+        .like-failed { color: #ff4444; }
+        .pending-like-item { background: #1a1a1a; padding: 10px; margin: 8px 0; border-radius: 8px; border-left: 3px solid #ff69b4; }
+    </style>
+</head>
+<body>
+
+    <div class="anime-bg">
+        <svg class="anime-character" viewBox="0 0 200 400" fill="none">
+            <path d="M100 50 L80 100 L60 80 L40 120 L50 150 L30 200 L50 250 L70 300 L65 350 L80 380 L100 390 L120 380 L135 350 L130 300 L150 250 L170 200 L150 150 L160 120 L140 80 L120 100 L100 50Z" fill="#39ff14" opacity="0.25"/>
+            <circle cx="100" cy="60" r="20" fill="#39ff14" opacity="0.25"/>
+        </svg>
+        <svg class="anime-character-right" viewBox="0 0 200 400" fill="none">
+            <path d="M100 40 L85 80 L70 70 L60 100 L75 130 L55 170 L70 210 L80 240 L85 280 L80 320 L90 350 L100 370 L110 350 L120 320 L115 280 L120 240 L130 210 L145 170 L125 130 L140 100 L130 70 L115 80 L100 40Z" fill="#ffb7c5" opacity="0.2"/>
+            <circle cx="100" cy="55" r="18" fill="#ffb7c5" opacity="0.2"/>
+        </svg>
+    </div>
+
+    <!-- LOADING SCREEN -->
+    <div class="loading-screen" id="loadingScreen">
+        <div class="loading-content">
+            <div class="loading-logo"><span>KJ</span></div>
+            <div class="loading-title">KING KENJO</div>
+            <div class="loading-title-jp">キングケンジョ</div>
+            <div class="progress-container"><div class="progress-bar" id="progressBar"></div></div>
+            <div class="loading-status" id="loadingStatus">初期化中...</div>
+            <div class="loading-percent" id="loadingPercent">0%</div>
+        </div>
+    </div>
+
+    <!-- REGISTER PAGE -->
+    <div class="auth-container" id="registerPage" style="display: none;">
+        <div class="auth-box">
+            <h2>REGISTER</h2>
+            <div class="jp-text">アカウントを作成</div>
+            <input type="text" id="regUsername" placeholder="USERNAME">
+            <input type="password" id="regPassword" placeholder="PASSWORD">
+            <div class="error-msg" id="regError"></div>
+            <button onclick="register()">DAFTAR</button>
+            <div class="switch-auth">Sudah punya akun? <a onclick="showLogin()">Login</a></div>
+        </div>
+    </div>
+
+    <!-- LOGIN PAGE -->
+    <div class="auth-container" id="loginPage" style="display: none;">
+        <div class="auth-box">
+            <h2>LOGIN</h2>
+            <div class="jp-text">ログイン</div>
+            <input type="text" id="loginUsername" placeholder="USERNAME">
+            <input type="password" id="loginPassword" placeholder="PASSWORD">
+            <div class="error-msg" id="loginError"></div>
+            <button onclick="login()">MASUK</button>
+            <div class="switch-auth">Belum punya akun? <a onclick="showRegister()">Register</a></div>
+        </div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div class="dashboard" id="dashboard" style="display: none;">
+        <div class="check-card">
+            <div class="main-title">KING KENJO</div>
+            <div class="main-title-jp">UIDチェッカー</div>
+            <div class="user-info" id="userDisplay"></div>
+            <hr>
+            <input type="text" id="uid" placeholder="MASUKKAN ID GAME">
+            <button class="btn-cek" onclick="checkUID()">CEK UID</button>
+            
+            <div class="feature-line">
+                <button class="feature-btn" onclick="showHistory()">HISTORY</button>
+                <button class="feature-btn" onclick="showChangePassword()">GANTI PASSWORD</button>
+                <button class="feature-btn like" onclick="showLikeMenu()">LIKE 100 (1 COIN)</button>
+                <button class="feature-btn admin" onclick="showAdminLogin()">ADMIN</button>
+                <button class="feature-btn owner" onclick="showOwner()">OWNER</button>
+                <button class="feature-btn logout" onclick="logout()">LOGOUT</button>
+            </div>
+            <hr>
+            
+            <div id="banner-result">
+                <p class="info-text">━━━━━━━━━━━━━━━━━━━━</p>
+                <img id="banner-img" src="" alt="Banner">
+            </div>
+            <div id="detailAkun"></div>
+        </div>
+    </div>
+
+    <!-- MODAL HISTORY -->
+    <div id="historyModal" class="modal">
+        <div class="modal-content">
+            <h3>HISTORY</h3>
+            <div id="historyList" class="history-list">Belum ada history</div>
+            <button class="modal-btn danger" onclick="clearHistory()">HAPUS SEMUA</button>
+            <button class="modal-btn" onclick="closeModal('historyModal')">TUTUP</button>
+        </div>
+    </div>
+
+    <!-- MODAL GANTI PASSWORD -->
+    <div id="passwordModal" class="modal">
+        <div class="modal-content">
+            <h3>GANTI PASSWORD</h3>
+            <input type="password" id="oldPass" placeholder="PASSWORD LAMA">
+            <input type="password" id="newPass" placeholder="PASSWORD BARU">
+            <input type="password" id="confirmPass" placeholder="KONFIRMASI">
+            <div class="error-msg" id="passError"></div>
+            <div class="success-msg" id="passSuccess"></div>
+            <button class="modal-btn" onclick="changePassword()">SIMPAN</button>
+            <button class="modal-btn danger" onclick="closeModal('passwordModal')">BATAL</button>
+        </div>
+    </div>
+
+    <!-- MODAL LIKE (TOPUP + REQUEST LIKE) -->
+    <div id="likeModal" class="modal">
+        <div class="modal-content">
+            <h3>🎁 LIKE 100 = 1 COIN</h3>
+            <div id="likeStatus" style="margin-bottom: 15px;"></div>
+            <hr>
+            <h4 style="color:#ffaa00;">TOPUP COIN</h4>
+            <div class="coin-select" id="coinSelect">
+                <div class="coin-option" data-coin="1">1 COIN</div>
+                <div class="coin-option" data-coin="2">2 COIN</div>
+                <div class="coin-option" data-coin="3">3 COIN</div>
+                <div class="coin-option" data-coin="5">5 COIN</div>
+                <div class="coin-option" data-coin="10">10 COIN</div>
+            </div>
+            <img id="qrisImage" class="qris-img" src="https://files.catbox.moe/6yxnnr.jpg" alt="QRIS">
+            <p style="font-size: 10px; color: #aaa;">Scan QRIS, transfer sesuai jumlah coin (1 coin = Rp1.000)</p>
+            <input type="text" id="buktiTf" placeholder="Nama Pengirim / No. Reff">
+            <button class="modal-btn warning" onclick="submitTopup()">✅ SUDAH BAYAR</button>
+            <hr>
+            <h4 style="color:#ff69b4;">REQUEST LIKE</h4>
+            <button class="modal-btn" id="requestLikeBtn" onclick="openRequestLikeModal()">❤️ REQUEST 100 LIKE (1 COIN)</button>
+            <button class="modal-btn danger" onclick="closeModal('likeModal')">TUTUP</button>
+        </div>
+    </div>
+
+    <!-- MODAL REQUEST LIKE (Input UID) -->
+    <div id="requestLikeModal" class="modal">
+        <div class="modal-content">
+            <h3>❤️ REQUEST LIKE 100</h3>
+            <p style="color:#aaa; margin-bottom:10px;">Masukkan UID Free Fire yang ingin di-like</p>
+            <input type="text" id="requestUid" placeholder="UID FREE FIRE">
+            <div id="requestResult" style="margin-top: 10px;"></div>
+            <button class="modal-btn" onclick="submitRequestLike()">KIRIM REQUEST</button>
+            <button class="modal-btn danger" onclick="closeModal('requestLikeModal')">BATAL</button>
+        </div>
+    </div>
+
+    <!-- MODAL ADMIN LOGIN -->
+    <div id="adminLoginModal" class="modal">
+        <div class="modal-content">
+            <h3>🔐 ADMIN LOGIN</h3>
+            <input type="password" id="adminPass" placeholder="PASSWORD">
+            <div class="error-msg" id="adminLoginError"></div>
+            <button class="modal-btn" onclick="adminLogin()">MASUK</button>
+            <button class="modal-btn danger" onclick="closeModal('adminLoginModal')">BATAL</button>
+        </div>
+    </div>
+
+    <!-- MODAL ADMIN PANEL -->
+    <div id="adminPanelModal" class="modal">
+        <div class="modal-content">
+            <h3>👑 ADMIN PANEL</h3>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 15px;">
+                <button class="feature-btn" onclick="showAdminMaintenance()">MAINTENANCE</button>
+                <button class="feature-btn" onclick="showAdminPendingTopup()">PENDING TOPUP</button>
+                <button class="feature-btn" onclick="showAdminPendingLike()">PENDING LIKE</button>
+                <button class="feature-btn" onclick="showAdminTopupManual()">TOPUP MANUAL</button>
+                <button class="feature-btn" onclick="showAdminApiSetting()">API SETTING</button>
+                <button class="feature-btn" onclick="showAdminUsers()">DAFTAR USER</button>
+            </div>
+            <div id="adminPanelContent"><p style="color:#aaa;">Pilih menu di atas</p></div>
+            <button class="modal-btn danger" onclick="closeModal('adminPanelModal'); isAdminLoggedIn=false;">LOGOUT ADMIN</button>
+        </div>
+    </div>
+
+    <!-- MODAL OWNER -->
+    <div id="ownerModal" class="modal">
+        <div class="modal-content">
+            <h3>KING KENJO</h3>
+            <div class="jp-text">キングケンジョ</div>
+            <p style="color:#aaa; margin:10px 0;">Hubungi owner</p>
+            <div class="sosmed-buttons">
+                <a href="https://www.tiktok.com/@kenjo.bc" target="_blank" class="sosmed-link tiktok">TikTok</a>
+                <a href="https://wa.me/6283170331125" target="_blank" class="sosmed-link whatsapp">WhatsApp</a>
+            </div>
+            <button class="modal-btn" onclick="closeModal('ownerModal')">TUTUP</button>
+        </div>
+    </div>
+
+    <script>
+        // ========== DATA STORAGE ==========
+        let users = JSON.parse(localStorage.getItem('kingsendi_users')) || [];
+        let currentUser = JSON.parse(localStorage.getItem('kingsendi_current')) || null;
+        let historyChecks = JSON.parse(localStorage.getItem('kingsendi_history')) || [];
+        let pendingTopups = JSON.parse(localStorage.getItem('kingsendi_pending')) || [];
+        let pendingLikes = JSON.parse(localStorage.getItem('kingsendi_pendingLikes')) || [];
+        let settings = JSON.parse(localStorage.getItem('kingsendi_settings')) || {
+            maintenance: { like: false, cekuid: false, topup: false },
+            apiLike: "https://ff.ggbluewhale.store/api/likes?region=sg&uid={uid}&key=kelop",
+            apiCekUID: "https://ff.ggbluewhale.store/api/data?region={region}&uid={uid}&key=kenn"
+        };
+        let isAdminLoggedIn = false;
+
+        function saveUsers() { localStorage.setItem('kingsendi_users', JSON.stringify(users)); }
+        function saveCurrentUser() { localStorage.setItem('kingsendi_current', JSON.stringify(currentUser)); }
+        function saveHistory() { localStorage.setItem('kingsendi_history', JSON.stringify(historyChecks)); }
+        function savePendingTopup() { localStorage.setItem('kingsendi_pending', JSON.stringify(pendingTopups)); }
+        function savePendingLikes() { localStorage.setItem('kingsendi_pendingLikes', JSON.stringify(pendingLikes)); }
+        function saveSettings() { localStorage.setItem('kingsendi_settings', JSON.stringify(settings)); }
+
+        function generateKode() {
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+            let random = '';
+            for (let i = 0; i < 4; i++) random += chars.charAt(Math.floor(Math.random() * chars.length));
+            return `KENN_${random}_KN`;
+        }
+
+        // ========== SAKURA ==========
+        function createSakura() {
+            const sakura = document.createElement('div');
+            sakura.classList.add('sakura');
+            sakura.innerHTML = '🌸';
+            sakura.style.left = Math.random() * 100 + '%';
+            sakura.style.animationDuration = Math.random() * 5 + 4 + 's';
+            sakura.style.fontSize = Math.random() * 15 + 10 + 'px';
+            document.querySelector('.anime-bg').appendChild(sakura);
+            setTimeout(() => sakura.remove(), 9000);
+        }
+        setInterval(createSakura, 600);
+
+        // ========== LOADING ==========
+        let progress = 0, step = 0;
+        const statusMsg = ["初期化中...", "サーバー接続中...", "認証中...", "データ確認中...", "読込中...", "準備中...", "もうすぐ...", "ようこそ!"];
+
+        function updateLoading() {
+            if (progress < 100) {
+                progress += Math.floor(Math.random() * 5) + 2;
+                if (progress > 100) progress = 100;
+                document.getElementById('progressBar').style.width = progress + '%';
+                document.getElementById('loadingPercent').innerHTML = progress + '%';
+                if (progress >= 15 && step < 1) { document.getElementById('loadingStatus').innerHTML = statusMsg[1]; step++; }
+                else if (progress >= 30 && step < 2) { document.getElementById('loadingStatus').innerHTML = statusMsg[2]; step++; }
+                else if (progress >= 45 && step < 3) { document.getElementById('loadingStatus').innerHTML = statusMsg[3]; step++; }
+                else if (progress >= 60 && step < 4) { document.getElementById('loadingStatus').innerHTML = statusMsg[4]; step++; }
+                else if (progress >= 75 && step < 5) { document.getElementById('loadingStatus').innerHTML = statusMsg[5]; step++; }
+                else if (progress >= 90 && step < 6) { document.getElementById('loadingStatus').innerHTML = statusMsg[6]; step++; }
+                setTimeout(updateLoading, 150);
+            } else {
+                setTimeout(() => {
+                    document.getElementById('loadingScreen').style.opacity = '0';
+                    setTimeout(() => {
+                        document.getElementById('loadingScreen').style.display = 'none';
+                        if (currentUser) { showDashboard(); } else { showLogin(); }
+                    }, 500);
+                }, 400);
+            }
+        }
+        updateLoading();
+
+        // ========== AUTH ==========
+        function showRegister() {
+            document.getElementById('registerPage').style.display = 'flex';
+            document.getElementById('loginPage').style.display = 'none';
+            document.getElementById('dashboard').style.display = 'none';
+        }
+
+        function showLogin() {
+            document.getElementById('registerPage').style.display = 'none';
+            document.getElementById('loginPage').style.display = 'flex';
+            document.getElementById('dashboard').style.display = 'none';
+        }
+
+        function showDashboard() {
+            document.getElementById('registerPage').style.display = 'none';
+            document.getElementById('loginPage').style.display = 'none';
+            document.getElementById('dashboard').style.display = 'flex';
+            updateUserDisplay();
+        }
+
+        function register() {
+            const username = document.getElementById('regUsername').value.trim();
+            const password = document.getElementById('regPassword').value.trim();
+            const errorEl = document.getElementById('regError');
+            if (!username || !password) { errorEl.innerHTML = 'Isi semua!'; errorEl.style.display = 'block'; return; }
+            if (users.find(u => u.username === username)) { errorEl.innerHTML = 'Username sudah ada!'; errorEl.style.display = 'block'; return; }
+            const kode = generateKode();
+            users.push({ username, password, kode, coin: 0 });
+            saveUsers();
+            alert(`✅ Registrasi berhasil!\nKode Akun Anda: ${kode}\nSimpan kode ini untuk topup nanti.`);
+            showLogin();
+        }
+
+        function login() {
+            const username = document.getElementById('loginUsername').value.trim();
+            const password = document.getElementById('loginPassword').value.trim();
+            const errorEl = document.getElementById('loginError');
+            if (!username || !password) { errorEl.innerHTML = 'Isi semua!'; errorEl.style.display = 'block'; return; }
+            const user = users.find(u => u.username === username && u.password === password);
+            if (!user) { errorEl.innerHTML = 'Username atau password salah!'; errorEl.style.display = 'block'; return; }
+            currentUser = user;
+            saveCurrentUser();
+            showDashboard();
+        }
+
+        function logout() {
+            currentUser = null;
+            isAdminLoggedIn = false;
+            localStorage.removeItem('kingsendi_current');
+            showLogin();
+        }
+
+        function updateUserDisplay() {
+            if (currentUser) {
+                document.getElementById('userDisplay').innerHTML = `
+                    <span>⚔ ${currentUser.username} ⚔</span>
+                    <span class="coin-badge">🪙 COIN: ${currentUser.coin || 0}</span>
+                    <span class="kode-badge" onclick="copyKode()">📋 ${currentUser.kode}</span>
+                `;
+                const requestBtn = document.getElementById('requestLikeBtn');
+                if (requestBtn) {
+                    if ((currentUser.coin || 0) < 1) {
+                        requestBtn.classList.add('disabled');
+                        requestBtn.disabled = true;
+                        requestBtn.innerText = '❌ COIN TIDAK CUKUP (1 COIN)';
+                    } else {
+                        requestBtn.classList.remove('disabled');
+                        requestBtn.disabled = false;
+                        requestBtn.innerText = '❤️ REQUEST 100 LIKE (1 COIN)';
+                    }
+                }
+            }
+        }
+
+        function copyKode() {
+            if (currentUser && currentUser.kode) {
+                navigator.clipboard.writeText(currentUser.kode);
+                alert(`Kode "${currentUser.kode}" berhasil disalin!`);
+            }
+        }
+
+        // ========== GANTI PASSWORD ==========
+        function showChangePassword() {
+            document.getElementById('oldPass').value = '';
+            document.getElementById('newPass').value = '';
+            document.getElementById('confirmPass').value = '';
+            document.getElementById('passError').style.display = 'none';
+            document.getElementById('passSuccess').style.display = 'none';
+            document.getElementById('passwordModal').style.display = 'flex';
+        }
+
+        function changePassword() {
+            const oldPass = document.getElementById('oldPass').value;
+            const newPass = document.getElementById('newPass').value;
+            const confirmPass = document.getElementById('confirmPass').value;
+            const errorEl = document.getElementById('passError');
+            const successEl = document.getElementById('passSuccess');
+            
+            errorEl.style.display = 'none';
+            successEl.style.display = 'none';
+            
+            if (!oldPass || !newPass || !confirmPass) { errorEl.innerHTML = 'Semua field harus diisi!'; errorEl.style.display = 'block'; return; }
+            if (oldPass !== currentUser.password) { errorEl.innerHTML = 'Password lama salah!'; errorEl.style.display = 'block'; return; }
+            if (newPass.length < 4) { errorEl.innerHTML = 'Password baru minimal 4 karakter!'; errorEl.style.display = 'block'; return; }
+            if (newPass !== confirmPass) { errorEl.innerHTML = 'Password baru tidak sama!'; errorEl.style.display = 'block'; return; }
+            
+            const userIndex = users.findIndex(u => u.username === currentUser.username);
+            if (userIndex !== -1) {
+                users[userIndex].password = newPass;
+                currentUser.password = newPass;
+                saveUsers();
+                saveCurrentUser();
+                successEl.innerHTML = 'Password berhasil diubah!';
+                successEl.style.display = 'block';
+                setTimeout(() => closeModal('passwordModal'), 1500);
+            }
+        }
+
+        // ========== HISTORY ==========
+        function showHistory() {
+            const userHistory = historyChecks.filter(h => h.user === currentUser?.username);
+            const historyDiv = document.getElementById('historyList');
+            if (userHistory.length === 0) {
+                historyDiv.innerHTML = '<p style="text-align:center; color:#666;">Belum ada history</p>';
+            } else {
+                historyDiv.innerHTML = '';
+                for (let h of [...userHistory].reverse()) {
+                    historyDiv.innerHTML += `<div class="history-item"><span>ID:</span> ${h.uid}<br><span>Waktu:</span> ${h.timestamp}</div>`;
+                }
+            }
+            document.getElementById('historyModal').style.display = 'flex';
+        }
+
+        function clearHistory() {
+            if (confirm('Hapus semua history?')) {
+                historyChecks = historyChecks.filter(h => h.user !== currentUser?.username);
+                saveHistory();
+                showHistory();
+            }
+        }
+
+        // ========== CEK UID ==========
+        async function checkUID() {
+            if (settings.maintenance.cekuid) {
+                alert("⚠️ Fitur Cek UID sedang maintenance. Silakan coba lagi nanti.");
+                return;
+            }
+            
+            const uid = document.getElementById('uid').value.trim();
+            const imgElement = document.getElementById('banner-img');
+            const detailContainer = document.getElementById('detailAkun');
+            
+            if (!uid || uid.length < 4) { alert('Masukkan ID minimal 4 karakter!'); return; }
+            
+            const timestamp = new Date().toLocaleString('id-ID');
+            historyChecks.unshift({ uid, timestamp, user: currentUser.username });
+            if (historyChecks.length > 20) historyChecks.pop();
+            saveHistory();
+            
+            imgElement.style.display = 'none';
+            detailContainer.innerHTML = '<div class="loading-detail">⏳ Mengambil data akun...</div>';
+            
+            try {
+                const regions = ['sg', 'id', 'th', 'my', 'vn', 'in', 'br'];
+                let playerData = null, usedRegion = null;
+                
+                for (let region of regions) {
+                    try {
+                        let apiUrl = settings.apiCekUID.replace('{region}', region).replace('{uid}', uid);
+                        const response = await fetch(apiUrl);
+                        const result = await response.json();
+                        if (result && result.basicInfo && result.basicInfo.nickname) {
+                            playerData = result;
+                            usedRegion = region.toUpperCase();
+                            break;
+                        }
+                    } catch (e) { continue; }
+                }
+                
+                if (!playerData) throw new Error("UID tidak ditemukan");
+                
+                const basic = playerData.basicInfo;
+                const clan = playerData.clanBasicInfo;
+                const pet = playerData.petInfo;
+                
+                detailContainer.innerHTML = `
+                    <div class="detail-account" style="display:block;">
+                        <div class="detail-grid">
+                            <div class="detail-item"><span class="detail-label">🎮 Nickname</span><span class="detail-value">${escapeHtml(basic.nickname||'-')}</span></div>
+                            <div class="detail-item"><span class="detail-label">🆔 UID</span><span class="detail-value">${basic.accountId||uid}</span></div>
+                            <div class="detail-item"><span class="detail-label">🌏 Region</span><span class="detail-value">${usedRegion}</span></div>
+                            <div class="detail-item"><span class="detail-label">📊 Level</span><span class="detail-value">${basic.level||'?'}</span></div>
+                            <div class="detail-item"><span class="detail-label">⭐ EXP</span><span class="detail-value">${basic.exp||'?'}</span></div>
+                            <div class="detail-item"><span class="detail-label">🏆 Rank BR</span><span class="detail-value rank-br">Rank ${basic.rank||'?'} (${basic.rankingPoints||0} pts)</span></div>
+                            <div class="detail-item"><span class="detail-label">🔫 Rank CS</span><span class="detail-value rank-cs">Rank ${basic.csRank||'?'} (${basic.csRankingPoints||0} pts)</span></div>
+                            <div class="detail-item"><span class="detail-label">🏛️ Guild</span><span class="detail-value guild">${clan ? clan.clanName : '-'}</span></div>
+                            <div class="detail-item"><span class="detail-label">🐾 Pet</span><span class="detail-value pet">${pet ? 'Lv.'+pet.level : '-'}</span></div>
+                        </div>
+                    </div>
+                `;
+                
+                if (basic.bannerId) {
+                    imgElement.src = `https://skin-ff.gameloop.me/banner/${basic.bannerId}.png`;
+                } else {
+                    imgElement.src = `https://banner1.xpopu.dev/banner?uid=${uid}`;
+                }
+                imgElement.style.display = 'block';
+            } catch (error) {
+                detailContainer.innerHTML = `<div class="detail-account" style="display:block;"><div class="detail-item"><span class="detail-label">⚠️ Error</span><span class="detail-value">${error.message}</span></div></div>`;
+                imgElement.src = `https://banner1.xpopu.dev/banner?uid=${uid}`;
+                imgElement.style.display = 'block';
+            }
+        }
+
+        function escapeHtml(str) { 
+            if(!str) return '-';
+            return str.replace(/[&<>]/g, function(m){
+                if(m==='&') return '&amp;';
+                if(m==='<') return '&lt;';
+                if(m==='>') return '&gt;';
+                return m;
+            }); 
+        }
+
+        // ========== FITUR REQUEST LIKE (PENDING) ==========
+        let selectedCoin = 1;
+        
+        function showLikeMenu() {
+            if (settings.maintenance.like) {
+                alert("⚠️ Fitur Like sedang maintenance. Silakan coba lagi nanti.");
+                return;
+            }
+            
+            document.getElementById('likeStatus').innerHTML = `💰 Coin Anda: ${currentUser.coin || 0}`;
+            document.getElementById('likeModal').style.display = 'flex';
+            
+            const requestBtn = document.getElementById('requestLikeBtn');
+            if ((currentUser.coin || 0) < 1) {
+                requestBtn.classList.add('disabled');
+                requestBtn.disabled = true;
+                requestBtn.innerText = '❌ COIN TIDAK CUKUP (1 COIN)';
+            } else {
+                requestBtn.classList.remove('disabled');
+                requestBtn.disabled = false;
+                requestBtn.innerText = '❤️ REQUEST 100 LIKE (1 COIN)';
+            }
+            
+            document.querySelectorAll('.coin-option').forEach(opt => {
+                opt.classList.remove('selected');
+                if (parseInt(opt.dataset.coin) === selectedCoin) opt.classList.add('selected');
+                opt.onclick = () => {
+                    selectedCoin = parseInt(opt.dataset.coin);
+                    document.querySelectorAll('.coin-option').forEach(o => o.classList.remove('selected'));
+                    opt.classList.add('selected');
+                };
+            });
+        }
+        
+        function openRequestLikeModal() {
+            if ((currentUser.coin || 0) < 1) {
+                alert("❌ Coin tidak cukup! Silakan topup terlebih dahulu.");
+                return;
+            }
+            document.getElementById('requestUid').value = '';
+            document.getElementById('requestResult').innerHTML = '';
+            closeModal('likeModal');
+            document.getElementById('requestLikeModal').style.display = 'flex';
+        }
+        
+        async function submitRequestLike() {
+            const uid = document.getElementById('requestUid').value.trim();
+            const resultDiv = document.getElementById('requestResult');
+            
+            if (!uid || uid.length < 4) {
+                resultDiv.innerHTML = '<div class="like-failed">⚠️ Masukkan UID minimal 4 digit!</div>';
+                return;
+            }
+            
+            // Cek apakah UID valid dengan mengambil data
+            resultDiv.innerHTML = '<div class="loading-detail">⏳ Memeriksa UID...</div>';
+            
+            try {
+                const regions = ['sg', 'id', 'th', 'my'];
+                let nickname = null;
+                for (let region of regions) {
+                    try {
+                        const res = await fetch(`https://ff.ggbluewhale.store/api/data?region=${region}&uid=${uid}&key=kenn`);
+                        const data = await res.json();
+                        if (data && data.basicInfo && data.basicInfo.nickname) {
+                            nickname = data.basicInfo.nickname;
+                            break;
+                        }
+                    } catch(e) {}
+                }
+                
+                if (!nickname) {
+                    resultDiv.innerHTML = '<div class="like-failed">❌ UID tidak ditemukan! Pastikan UID benar.</div>';
+                    return;
+                }
+                
+                // Buat pending like
+                pendingLikes.push({
+                    id: Date.now(),
+                    uid: uid,
+                    nickname: nickname,
+                    username: currentUser.username,
+                    kode: currentUser.kode,
+                    coin: 1,
+                    status: 'pending',
+                    tanggal: new Date().toLocaleString()
+                });
+                savePendingLikes();
+                
+                resultDiv.innerHTML = `
+                    <div class="like-result like-success">
+                        ✅ REQUEST LIKE BERHASIL!<br>
+                        📛 Nickname: ${escapeHtml(nickname)}<br>
+                        🆔 UID: ${uid}<br>
+                        ⏳ Menunggu konfirmasi dari admin.<br>
+                        🪙 Coin akan dipotong jika admin mengkonfirmasi.
+                    </div>
+                `;
+                
+                setTimeout(() => { closeModal('requestLikeModal'); }, 3000);
+                
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="like-failed">⚠️ Error: ${error.message}</div>`;
+            }
+        }
+        
+        // ========== TOPUP COIN ==========
+        function submitTopup() {
+            if (settings.maintenance.topup) {
+                alert("⚠️ Fitur Topup sedang maintenance. Silakan coba lagi nanti.");
+                return;
+            }
+            
+            const bukti = document.getElementById('buktiTf').value.trim();
+            if (!bukti) {
+                alert("Harap isi nama pengirim / no referensi transfer!");
+                return;
+            }
+            
+            pendingTopups.push({
+                id: Date.now(),
+                username: currentUser.username,
+                kode: currentUser.kode,
+                coin: selectedCoin,
+                bukti: bukti,
+                status: 'pending',
+                tanggal: new Date().toLocaleString()
+            });
+            savePendingTopup();
+            
+            alert(`✅ Topup ${selectedCoin} coin telah diajukan!\nTunggu konfirmasi dari admin.`);
+            document.getElementById('buktiTf').value = '';
+            closeModal('likeModal');
+        }
+
+        // ========== ADMIN SYSTEM ==========
+        function showAdminLogin() {
+            document.getElementById('adminPass').value = '';
+            document.getElementById('adminLoginError').style.display = 'none';
+            document.getElementById('adminLoginModal').style.display = 'flex';
+        }
+        
+        function adminLogin() {
+            const pass = document.getElementById('adminPass').value;
+            if (pass === 'KENNOWNERMODE') {
+                isAdminLoggedIn = true;
+                closeModal('adminLoginModal');
+                showAdminPanel();
+            } else {
+                document.getElementById('adminLoginError').innerHTML = 'Password salah!';
+                document.getElementById('adminLoginError').style.display = 'block';
+            }
+        }
+        
+        function showAdminPanel() {
+            if (!isAdminLoggedIn) { alert("Akses ditolak!"); return; }
+            document.getElementById('adminPanelContent').innerHTML = '<p style="color:#aaa;">Pilih menu di atas</p>';
+            document.getElementById('adminPanelModal').style.display = 'flex';
+        }
+        
+        function showAdminMaintenance() {
+            if (!isAdminLoggedIn) return;
+            document.getElementById('adminPanelContent').innerHTML = `
+                <h4 style="color:#ffaa00;">Maintenance Mode</h4>
+                <label><input type="checkbox" id="maintenanceLike" ${settings.maintenance.like ? 'checked' : ''}> Like (100 like)</label><br>
+                <label><input type="checkbox" id="maintenanceCekUID" ${settings.maintenance.cekuid ? 'checked' : ''}> Cek UID</label><br>
+                <label><input type="checkbox" id="maintenanceTopup" ${settings.maintenance.topup ? 'checked' : ''}> Topup Coin</label><br>
+                <button class="modal-btn" onclick="saveMaintenance()">SIMPAN</button>
+                <button class="modal-btn warning" onclick="disableAllMaintenance()">🔓 LEPAS SEMUA MAINTENANCE</button>
+            `;
+        }
+        
+        function saveMaintenance() {
+            settings.maintenance = {
+                like: document.getElementById('maintenanceLike').checked,
+                cekuid: document.getElementById('maintenanceCekUID').checked,
+                topup: document.getElementById('maintenanceTopup').checked
+            };
+            saveSettings();
+            alert("Pengaturan maintenance disimpan!");
+        }
+        
+        function disableAllMaintenance() {
+            settings.maintenance = { like: false, cekuid: false, topup: false };
+            saveSettings();
+            alert("✅ Semua maintenance telah dilepas! Semua fitur aktif kembali.");
+            showAdminMaintenance();
+        }
+        
+        // ========== ADMIN PENDING TOPUP ==========
+        function showAdminPendingTopup() {
+            if (!isAdminLoggedIn) return;
+            let html = '<h4 style="color:#ffaa00;">Pending Topup Coin</h4>';
+            const pendingList = pendingTopups.filter(p => p.status === 'pending');
+            if (pendingList.length === 0) {
+                html += '<p style="color:#aaa;">Tidak ada pending</p>';
+            } else {
+                pendingList.forEach(p => {
+                    html += `
+                        <div class="pending-item">
+                            <div><strong>👤 ${p.username}</strong> (${p.kode})</div>
+                            <div>🪙 ${p.coin} coin</div>
+                            <div>📝 ${p.bukti}</div>
+                            <div>📅 ${p.tanggal}</div>
+                            <button class="modal-btn" style="margin-top:5px;" onclick="confirmTopup(${p.id})">✅ KONFIRMASI</button>
+                            <button class="modal-btn danger" style="margin-top:5px;" onclick="rejectTopup(${p.id})">❌ TOLAK</button>
+                        </div>
+                    `;
+                });
+            }
+            document.getElementById('adminPanelContent').innerHTML = html;
+        }
+        
+        function confirmTopup(id) {
+            const pending = pendingTopups.find(p => p.id === id);
+            if (pending) {
+                const userIndex = users.findIndex(u => u.username === pending.username);
+                if (userIndex !== -1) {
+                    users[userIndex].coin = (users[userIndex].coin || 0) + pending.coin;
+                    if (currentUser && currentUser.username === pending.username) {
+                        currentUser.coin = users[userIndex].coin;
+                        saveCurrentUser();
+                        updateUserDisplay();
+                    }
+                    saveUsers();
+                }
+                pending.status = 'confirmed';
+                savePendingTopup();
+                alert(`✅ Topup ${pending.coin} coin untuk ${pending.username} telah dikonfirmasi!`);
+                showAdminPendingTopup();
+            }
+        }
+        
+        function rejectTopup(id) {
+            const index = pendingTopups.findIndex(p => p.id === id);
+            if (index !== -1) {
+                pendingTopups[index].status = 'rejected';
+                savePendingTopup();
+                alert(`❌ Topup ditolak!`);
+                showAdminPendingTopup();
+            }
+        }
+        
+        // ========== ADMIN PENDING LIKE ==========
+        function showAdminPendingLike() {
+            if (!isAdminLoggedIn) return;
+            let html = '<h4 style="color:#ff69b4;">Pending Request Like</h4>';
+            const pendingList = pendingLikes.filter(p => p.status === 'pending');
+            if (pendingList.length === 0) {
+                html += '<p style="color:#aaa;">Tidak ada pending request like</p>';
+            } else {
+                pendingList.forEach(p => {
+                    html += `
+                        <div class="pending-like-item">
+                            <div><strong>👤 ${p.username}</strong> (${p.kode})</div>
+                            <div>🆔 UID: ${p.uid}</div>
+                            <div>📛 Nickname: ${escapeHtml(p.nickname)}</div>
+                            <div>📅 Request: ${p.tanggal}</div>
+                            <button class="modal-btn" style="margin-top:5px;" onclick="confirmLike(${p.id})">✅ KONFIRMASI & PROSES LIKE</button>
+                            <button class="modal-btn danger" style="margin-top:5px;" onclick="rejectLike(${p.id})">❌ TOLAK</button>
+                        </div>
+                    `;
+                });
+            }
+            document.getElementById('adminPanelContent').innerHTML = html;
+        }
+        
+        async function confirmLike(id) {
+            const pending = pendingLikes.find(p => p.id === id);
+            if (!pending) return;
+            
+            // Proses like manual (panggil API)
+            let likeSuccess = false;
+            try {
+                const likeUrl = settings.apiLike.replace('{uid}', pending.uid);
+                const likeRes = await fetch(likeUrl);
+                const apiResponse = await likeRes.json();
+                if (likeRes.status === 200) {
+                    likeSuccess = true;
+                } else if (apiResponse && (apiResponse.success === true || apiResponse.status === "success")) {
+                    likeSuccess = true;
+                }
+            } catch(e) {
+                console.error("Error like:", e);
+                likeSuccess = false;
+            }
+            
+            if (likeSuccess) {
+                // Potong coin user
+                const userIndex = users.findIndex(u => u.username === pending.username);
+                if (userIndex !== -1) {
+                    users[userIndex].coin = (users[userIndex].coin || 0) - 1;
+                    if (currentUser && currentUser.username === pending.username) {
+                        currentUser.coin = users[userIndex].coin;
+                        saveCurrentUser();
+                        updateUserDisplay();
+                    }
+                    saveUsers();
+                }
+                pending.status = 'confirmed';
+                savePendingLikes();
+                alert(`✅ Like untuk UID ${pending.uid} (${pending.nickname}) telah diproses! Coin terpotong 1.`);
+            } else {
+                alert(`❌ Gagal memproses like untuk UID ${pending.uid}. Coba lagi nanti.`);
+            }
+            showAdminPendingLike();
+        }
+        
+        function rejectLike(id) {
+            const index = pendingLikes.findIndex(p => p.id === id);
+            if (index !== -1) {
+                pendingLikes[index].status = 'rejected';
+                savePendingLikes();
+                alert(`❌ Request like ditolak!`);
+                showAdminPendingLike();
+            }
+        }
+        
+        // ========== ADMIN LAINNYA ==========
+        function showAdminTopupManual() {
+            if (!isAdminLoggedIn) return;
+            document.getElementById('adminPanelContent').innerHTML = `
+                <h4 style="color:#ffaa00;">Topup Manual (Pakai Kode Akun)</h4>
+                <input type="text" id="manualKode" placeholder="Kode Akun (KENN_XXXX_KN)">
+                <input type="number" id="manualCoin" placeholder="Jumlah Coin" min="1">
+                <button class="modal-btn" onclick="manualTopup()">TAMBAH COIN</button>
+            `;
+        }
+        
+        function manualTopup() {
+            const kode = document.getElementById('manualKode').value.trim();
+            const coin = parseInt(document.getElementById('manualCoin').value);
+            if (!kode || !coin) { alert("Isi semua field!"); return; }
+            const userIndex = users.findIndex(u => u.kode === kode);
+            if (userIndex === -1) { alert("Kode akun tidak ditemukan!"); return; }
+            users[userIndex].coin = (users[userIndex].coin || 0) + coin;
+            if (currentUser && currentUser.kode === kode) {
+                currentUser.coin = users[userIndex].coin;
+                saveCurrentUser();
+                updateUserDisplay();
+            }
+            saveUsers();
+            alert(`✅ Berhasil menambah ${coin} coin untuk ${users[userIndex].username}`);
+            document.getElementById('manualKode').value = '';
+            document.getElementById('manualCoin').value = '';
+        }
+        
+        function showAdminApiSetting() {
+            if (!isAdminLoggedIn) return;
+            document.getElementById('adminPanelContent').innerHTML = `
+                <h4 style="color:#ffaa00;">API Setting</h4>
+                <label>API Like:</label>
+                <input type="text" id="apiLikeInput" placeholder="URL API Like" value="${settings.apiLike || ''}">
+                <p style="font-size:10px; color:#aaa;">Gunakan {uid} sebagai placeholder UID</p>
+                <label>API Cek UID:</label>
+                <input type="text" id="apiCekInput" placeholder="URL API Cek UID" value="${settings.apiCekUID}">
+                <p style="font-size:10px; color:#aaa;">Gunakan {region} dan {uid} sebagai placeholder</p>
+                <button class="modal-btn" onclick="saveApiSetting()">SIMPAN API</button>
+            `;
+        }
+        
+        function saveApiSetting() {
+            const newApiLike = document.getElementById('apiLikeInput').value;
+            const newApiCek = document.getElementById('apiCekInput').value;
+            
+            settings.apiLike = newApiLike;
+            settings.apiCekUID = newApiCek;
+            saveSettings();
+            
+            alert(`✅ API berhasil disimpan!\n\nAPI Like: ${newApiLike || '(kosong)'}\nAPI Cek UID: ${newApiCek}`);
+        }
+        
+        function showAdminUsers() {
+            if (!isAdminLoggedIn) return;
+            let html = '<h4 style="color:#ffaa00;">Daftar User</h4><div style="max-height:300px; overflow-y:auto;">';
+            users.forEach(u => {
+                html += `<div class="pending-item" style="border-left-color:#39ff14;">
+                    <div><strong>👤 ${u.username}</strong></div>
+                    <div>📋 ${u.kode}</div>
+                    <div>🪙 Coin: ${u.coin || 0}</div>
+                </div>`;
+            });
+            html += '</div>';
+            document.getElementById('adminPanelContent').innerHTML = html;
+        }
+        
+        function showOwner() { document.getElementById('ownerModal').style.display = 'flex'; }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+        
+        // Inisialisasi
+        if (currentUser) { showDashboard(); } else { showLogin(); }
+    </script>
+</body>
+</html>
